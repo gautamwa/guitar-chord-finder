@@ -130,7 +130,7 @@
   function diagram(v) {
     const ROWS = Math.max(4, v.maxFret - v.minFret + 1);
     const startFret = v.maxFret <= 4 ? 1 : v.minFret;
-    const left = 26, top = 30, sx = 20, sy = 24;
+    const left = 36, top = 30, sx = 20, sy = 24;
     const W = left + sx * 5 + 16, H = top + sy * ROWS + 24;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
     const x = s => left + s * sx;
@@ -144,7 +144,7 @@
       svg.appendChild(svgEl('line', { class: 'str', x1: x(s), x2: x(s), y1: top, y2: top + sy * ROWS, 'stroke-width': 1 + (5 - s) * 0.25 }));
     }
     if (startFret > 1) {
-      const t = svgEl('text', { class: 'pos', x: left - 6, y: top + sy / 2 });
+      const t = svgEl('text', { class: 'pos', x: left - 12, y: top + sy / 2 });
       t.textContent = startFret + 'fr';
       svg.appendChild(t);
     }
