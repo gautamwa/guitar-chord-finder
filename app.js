@@ -154,7 +154,13 @@
     c.setAttribute('aria-label', `${chord.symbol}, ${position(v)}`);
     c.tabIndex = 0;
     c.voicing = v;
-    const pick = () => { stopTour(); select(state.list.indexOf(v), true); };
+    const pick = () => {
+      stopTour();
+      select(state.list.indexOf(v), true);
+      // On a phone the neck may be off screen; bring it back so the move shows.
+      const r = neck.getBoundingClientRect();
+      if ((r.top < 0 || r.bottom > window.innerHeight) && neck.scrollIntoView) neck.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
     c.addEventListener('click', pick);
     c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
     return c;
