@@ -1,0 +1,27 @@
+# Guitar Chord Finder
+
+Type a chord name, such as `Am7`, `Amaj7`, `F#m7b5` or `C/E`, and see the shapes guitarists
+actually play for it on a standard-tuned 6-string guitar: the open chord where there is one and
+the usual barre (CAGED style) shapes up the neck, usually four to six per chord.
+
+Live page: https://gautamwa.github.io/guitar-chord-finder/
+
+## What it does
+
+- Understands major, minor, 5, 6, m6, 6/9, 7, maj7, m7, m(maj7), dim, dim7, m7b5, aug, 7#5, 7b5,
+  sus2, sus4, 7sus4, 7sus2, add9, madd9, add11, 9, maj9, m9, 7b9, 7#9, 11, m11, 13, maj13 and m13,
+  with sharps, flats and slash bass notes.
+- Works out every shape on the neck, then keeps one best shape for each place the root sits on the
+  E, A or D string, with no muted strings in the middle. Every possible shape is still one tap away.
+  For every shape the lowest note is the root (or the slash bass), every
+  needed chord tone is there, the stretch is at most 4 frets, and no shape needs more than four fingers
+  (barres included).
+- Draws each shape as a chord diagram with finger numbers, barres, open (○) and muted (×) strings,
+  and the note or interval under each string. Tap ▶ to hear it.
+- Plain HTML, CSS and JavaScript. No build step and no backend.
+
+## Run the tests
+
+```
+node test/chords.test.js
+```
