@@ -168,7 +168,7 @@ svg .pos { fill: var(--ink); font: 700 12px/1 system-ui, sans-serif; text-anchor
 .field .seg { flex-wrap: wrap; align-self: flex-start; }
 .field:last-child { flex: 0 1 280px; }
 .field input { width: 100%; height: 34px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+.tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .scale {
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
   padding: 14px 12px; box-shadow: var(--shadow); min-width: 0;
