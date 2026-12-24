@@ -18,10 +18,15 @@ Live page: https://gautamwa.github.io/guitar-chord-finder/
   (barres included).
 - Draws each shape as a chord diagram with finger numbers, barres, open (○) and muted (×) strings,
   and the note or interval under each string. Tap ▶ to hear it.
+- Shows two scales to play over the chord, a pentatonic (or an arpeggio for the odder chords) and a
+  full scale. For `Am7` that is A minor pentatonic and A natural minor. Each is written as six-line
+  tab in a hand position where the chord's own shapes sit, and plays with a moving cursor and a speed
+  slider.
 - Plain HTML, CSS and JavaScript. No build step and no backend.
 
 ## Run the tests
 
 ```
 node test/chords.test.js
+node test/scales.test.js
 ```

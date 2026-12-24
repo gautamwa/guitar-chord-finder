@@ -157,6 +157,41 @@ svg .lbl { fill: var(--muted); font: 600 10px/1 ui-monospace, Menlo, monospace; 
 svg .lbl.root { fill: var(--root); }
 svg .pos { fill: var(--ink); font: 700 12px/1 system-ui, sans-serif; text-anchor: end; dominant-baseline: central; }
 
+.jump { align-self: center; color: var(--accent); font-weight: 600; font-size: 14px; text-underline-offset: 3px; }
+
+.scales { margin-top: 32px; scroll-margin-top: 12px; }
+.scales h2 { margin: 0; font: 800 26px/1.15 Georgia, "Times New Roman", serif; }
+.scales .hint { margin: 6px 0 14px; }
+.player { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; min-width: 0; }
+.field output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.field .seg { flex-wrap: wrap; align-self: flex-start; }
+.field input { width: min(280px, 100%); height: 34px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+.scale {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 12px; box-shadow: var(--shadow); min-width: 0;
+}
+.scale.playing { border-color: var(--accent); }
+.scale .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.scale h3 { margin: 0; font-size: 18px; line-height: 1.2; }
+.scale .run {
+  flex: none; min-width: 92px; padding: 11px 14px; border: 0; border-radius: 10px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.scale .tones { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+.tone.added { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.tab { display: block; width: 100%; height: auto; }
+svg.tab .str { stroke-width: 1; opacity: .6; }
+svg.tab .bar { stroke: var(--string); stroke-width: 1.5; }
+svg.tab text { fill: var(--ink); font: 700 13px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-anchor: middle; dominant-baseline: central; }
+svg.tab .name { fill: var(--muted); font-weight: 600; font-size: 11px; }
+svg.tab .note rect { fill: var(--panel); }
+svg.tab .note.root text { fill: var(--root); }
+svg.tab .note.on rect { fill: var(--accent); }
+svg.tab .note.on text { fill: var(--accent-ink); }
+svg.tab .cursor { fill: var(--accent); opacity: .28; }
+
 .error { color: #b3261e; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .error { color: #ff8a80; } }
 

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Guitar Chord Finder</title>
-  <meta name="claude:search" content="A guitar chord finder. Type a chord name such as Am7 or Cmaj7 and it draws every playable shape on the neck as chord diagrams with finger numbers, barres, open and muted strings. Each shape can be strummed with a play button. A chord chart or chord dictionary for standard tuning.">
-  <meta name="description" content="Type a chord like Am7 or Amaj7 and see the shapes guitarists actually play, up the neck.">
+  <meta name="claude:search" content="A guitar chord finder. Type a chord name such as Am7 or Cmaj7 and it draws every playable shape on the neck as chord diagrams with finger numbers, barres, open and muted strings. Each shape can be strummed with a play button. It also shows the pentatonic and full scale to play over the chord as guitar tab, with playback, a moving cursor and a speed slider. A chord chart or chord dictionary for standard tuning.">
+  <meta name="description" content="Type a chord like Am7 or Amaj7 and see the shapes guitarists actually play, up the neck, plus the scales to play over it in tab.">
   <meta name="theme-color" content="#1b1410">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9822b'/%3E%3Cg stroke='%231b1410' stroke-width='2'%3E%3Cpath d='M9 6v20M14 6v20M19 6v20M24 6v20'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='3.5' fill='%231b1410'/%3E%3Ccircle cx='19' cy='20' r='3.5' fill='%231b1410'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="top">
@@ -33,17 +33,36 @@
         <button type="button" data-labels="notes" aria-pressed="true">Notes</button>
         <button type="button" data-labels="intervals" aria-pressed="false">Intervals</button>
       </div>
+      <a class="jump" id="jump" href="#scales">Scales and tab ↓</a>
     </div>
 
     <div id="results"></div>
+
+    <section id="scales" class="scales" hidden aria-labelledby="scales-title">
+      <h2 id="scales-title"></h2>
+      <p class="hint">Filled notes are in the chord. Outlined ones are the notes the scale adds.</p>
+      <div class="player">
+        <div class="field">
+          <span id="pos-label">Hand position</span>
+          <div class="seg" id="positions" role="group" aria-labelledby="pos-label"></div>
+        </div>
+        <div class="field">
+          <label for="tempo">Speed <output id="bpm" for="tempo"></output></label>
+          <input id="tempo" type="range" min="40" max="200" step="5" value="80">
+        </div>
+      </div>
+      <div id="tabs" class="tabs"></div>
+    </section>
     <p id="error" class="error" hidden></p>
   </main>
 
   <footer class="foot">
     <p>Dots show which finger to use (1 index, 2 middle, 3 ring, 4 little). <b>×</b> means don't play that string, <b>○</b> means play it open. Tap ▶ on a shape to hear it. The fret under each shape is where the diagram starts.</p>
+    <p>In the tab, each line is a string with the thin high e on top, and the number is the fret to press. 0 is the open string.</p>
   </footer>
 
-  <script src="chords.js"></script>
-  <script src="app.js"></script>
+  <script src="chords.js?v=2"></script>
+  <script src="scales.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
