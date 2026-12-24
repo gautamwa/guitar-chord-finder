@@ -24,6 +24,9 @@ Live page: https://gautamwa.github.io/guitar-chord-finder/
   full scale. For `Am7` that is A minor pentatonic and A natural minor. Each is drawn on the full
   fretboard in a hand position where the chord's own shapes sit, and plays with a dot that moves from
   note to note and a speed slider.
+- Names a chord from its notes: pick up to one note per string on a clickable fretboard at the bottom
+  of the page and it says whether they make a chord, which one, what else the same notes are called,
+  and when they don't, the one note to add or leave out that would make one.
 - Plain HTML, CSS and JavaScript. No build step and no backend.
 
 ## Run the tests
@@ -31,4 +34,5 @@ Live page: https://gautamwa.github.io/guitar-chord-finder/
 ```
 node test/chords.test.js
 node test/scales.test.js
+node test/identify.test.js
 ```

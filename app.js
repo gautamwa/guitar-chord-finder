@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const C = window.Chords, S = window.Scales;
+  const C = window.Chords, S = window.Scales, I = window.Identify;
   const $ = s => document.querySelector(s);
   const form = $('#form'), input = $('#chord'), results = $('#results');
   const summary = $('#summary'), controls = $('#controls'), errorEl = $('#error');
@@ -33,7 +33,10 @@
   });
 
   // The address after # holds the chord, so jump by scrolling and leave it alone.
-  $('#jump').addEventListener('click', e => { e.preventDefault(); scalesEl.scrollIntoView({ block: 'start' }); });
+  controls.querySelectorAll('.jump').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById(a.dataset.to).scrollIntoView({ block: 'start' });
+  }));
 
   tempo.addEventListener('input', showTempo);
 
@@ -432,6 +435,118 @@
       hideCursor() { mover.style.display = 'none'; light(null); },
     };
   }
+
+  // ---- Name the notes picked on the neck ----
+
+  const picked = [-1, -1, -1, -1, -1, -1]; // low E first, -1 not played, 0 open
+  const pickNeck = makeNeck(false), verdict = $('#verdict');
+  const pickPlay = $('#pickPlay'), pickClear = $('#pickClear');
+  const cells = C.STRING_NAMES.map(() => []);
+  const plainNote = (s, f) => I.PLAIN[(C.TUNING[s] + f) % 12];
+
+  pickNeck.board.classList.add('pick');
+  pickNeck.board.setAttribute('role', 'group');
+  pickNeck.board.setAttribute('aria-label', 'Fretboard, pick up to one note on each string. Arrow keys move, Enter picks.');
+  for (let s = 5; s >= 0; s--) {
+    for (let f = 0; f < COLS; f++) {
+      const b = pickNeck.put(el('button', 'cell' + (f === 0 ? ' open' : '')), f, s);
+      b.type = 'button';
+      b.tabIndex = s === 5 && f === 0 ? 0 : -1;
+      b.dataset.s = s; b.dataset.f = f;
+      b.appendChild(el('span', 'pd'));
+      cells[s][f] = b;
+      pickNeck.fb.appendChild(b);
+    }
+  }
+  $('#pickScroll').appendChild(pickNeck.board);
+
+  function focusCell(b, move) {
+    pickNeck.fb.querySelectorAll('.cell[tabindex="0"]').forEach(x => { x.tabIndex = -1; });
+    b.tabIndex = 0;
+    if (move) b.focus();
+  }
+  pickNeck.board.addEventListener('click', e => {
+    const b = e.target.closest('.cell');
+    if (!b) return;
+    const s = Number(b.dataset.s), f = Number(b.dataset.f);
+    picked[s] = picked[s] === f ? -1 : f;
+    focusCell(b, false);
+    drawPicked();
+  });
+  pickNeck.board.addEventListener('keydown', e => {
+    const b = e.target.closest('.cell');
+    const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key];
+    if (!b || !step) return;
+    e.preventDefault();
+    const s = Number(b.dataset.s) + step[0], f = Number(b.dataset.f) + step[1];
+    if (cells[s] && cells[s][f]) focusCell(cells[s][f], true);
+  });
+  pickClear.addEventListener('click', () => { picked.fill(-1); drawPicked(); });
+  pickPlay.addEventListener('click', () => {
+    strum({ notes: picked.map((f, s) => (f < 0 ? null : { midi: C.TUNING[s] + f })) });
+  });
+
+  const stringName = s => (s === 0 ? 'low E' : s === 5 ? 'high e' : C.STRING_NAMES[s]) + ' string';
+
+  function drawPicked() {
+    const r = I.identify(picked);
+    const spelled = new Map(r.chord ? r.chord.tones.map(t => [t.pc, t]) : []);
+    cells.forEach((row, s) => row.forEach((b, f) => {
+      const on = picked[s] === f, tone = on && spelled.get((C.TUNING[s] + f) % 12);
+      const note = tone ? tone.note : plainNote(s, f);
+      b.classList.toggle('on', on);
+      b.classList.toggle('root', !!tone && tone.label === 'R');
+      b.classList.toggle('off', f === 0 && picked[s] < 0);
+      b.firstChild.textContent = note;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', `${stringName(s)}, ${f === 0 ? 'open' : 'fret ' + f}, ${note}`);
+    }));
+    pickPlay.disabled = pickClear.disabled = r.count === 0;
+    showVerdict(r);
+  }
+
+  function showVerdict(r) {
+    const list = r.notes.map(n => n.note);
+    const chips = tones => {
+      const box = el('div', 'tones');
+      tones.forEach(t => {
+        const span = el('span', 'tone' + (t.label === 'R' ? ' root' : ''), t.note);
+        if (t.label) span.appendChild(el('small', '', t.label));
+        box.appendChild(span);
+      });
+      return box;
+    };
+    // One small change that would make a chord of it.
+    const hint = near => {
+      if (!near) return null;
+      return el('p', 'also', near.add
+        ? `Add ${near.add} and it becomes ${near.chord.symbol}.`
+        : `Leave out the ${stringName(near.drop)} and it becomes ${near.chord.symbol}.`);
+    };
+    const parts = [];
+    if (r.kind === 'empty') {
+      parts.push(el('p', 'say', 'No notes picked yet.'));
+    } else if (r.kind === 'single') {
+      parts.push(el('p', 'say', r.count > 1 ? `That is only ${list[0]}, in more than one place. A chord needs other notes with it.`
+        : `That is one note, ${list[0]}. Pick a few more.`));
+    } else if (r.kind === 'interval') {
+      parts.push(el('p', 'say', `Not a full chord yet. ${list[0]} and ${list[1]} are a ${r.interval} apart.`), hint(r.near));
+    } else if (r.kind === 'none') {
+      parts.push(el('p', 'say no', 'No, these notes don\'t make a chord with a common name.'), chips(r.notes), hint(r.near));
+    } else {
+      const c = r.chord;
+      const head = el('div', 'found');
+      head.append(el('span', 'yes', 'Yes, this is '), el('b', 'name', c.symbol),
+        el('span', 'quality', cap(c.root + ' ' + c.qualityName) + (c.bass ? ', ' + c.bass + ' in the bass' : '')));
+      parts.push(head, chips(c.tones));
+      const gone = c.missing.map(t => `the ${t.label}th (${t.note})`);
+      if (gone.length) parts.push(el('p', 'also', `Without ${gone.join(' and ')}, which players often leave out.`));
+      if (r.others.length) parts.push(el('p', 'also', 'The same notes can also be called ' + r.others.map(o => o.symbol).join(' or ') + '.'));
+    }
+    verdict.replaceChildren(...parts.filter(Boolean));
+  }
+
+  drawPicked();
 
   function showTempo() { $('#bpm').textContent = tempo.value + ' BPM'; }
 

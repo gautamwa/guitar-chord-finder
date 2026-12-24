@@ -424,7 +424,7 @@
   }
 
   return {
-    TUNING, STRING_NAMES, MAX_FRET, QUALITIES, ALIASES,
+    TUNING, STRING_NAMES, MAX_FRET, QUALITIES, ALIASES, DISPLAY,
     parseToken, spell, parseChord, findVoicings, practicalVoicings, fingering, voicingsFor,
   };
 });

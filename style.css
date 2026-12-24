@@ -262,6 +262,40 @@ svg.tab .cursor { fill: var(--accent); opacity: .28; }
 }
 .scale .neck-scroll { margin: 0 -4px; }
 
+/* Pick notes on the neck and name the chord */
+.namer { margin-top: 36px; scroll-margin-top: 12px; }
+.namer h2 { margin: 0; font: 800 26px/1.15 Georgia, "Times New Roman", serif; }
+.namer .hint { margin: 6px 0 14px; }
+.board.pick { height: 288px; }
+.board.pick .cell {
+  position: absolute; width: calc(100% / 16); height: calc(100% / 6); transform: translate(-50%, -50%);
+  display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer;
+  z-index: 2; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.board .pd {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; opacity: 0;
+  background: var(--dot); color: var(--dot-ink); font: 700 13px/1 system-ui, sans-serif;
+}
+.board .cell.off .pd { font-size: 0; opacity: 1; background: transparent; color: var(--muted); }
+.board .cell.off .pd::before { content: "×"; font-size: 18px; }
+@media (hover: hover) {
+  .board .cell:hover .pd { opacity: .45; }
+  .board .cell.off:hover .pd { font-size: 13px; opacity: .6; background: var(--dot); color: var(--dot-ink); }
+  .board .cell.off:hover .pd::before { content: none; }
+}
+.board .cell.on .pd { opacity: 1; }
+.board .cell.root .pd { background: var(--root); color: var(--accent-ink); }
+.board .cell:focus-visible .pd { opacity: 1; box-shadow: 0 0 0 3px var(--accent); }
+.verdict { min-height: 118px; padding: 12px 2px 4px; }
+.verdict p { margin: 0; }
+.verdict .say { font-weight: 600; font-size: 17px; }
+.verdict .found { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.verdict .yes { font-weight: 600; }
+.verdict .name { font: 800 32px/1.1 Georgia, "Times New Roman", serif; color: var(--accent); }
+.verdict .quality, .verdict .also { color: var(--muted); }
+.verdict .tones { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.verdict .say + .also { margin-top: 6px; }
+
 .error { color: #b3261e; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .error { color: #ff8a80; } }
 

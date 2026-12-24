@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Guitar Chord Finder</title>
-  <meta name="claude:search" content="A guitar chord finder. Type a chord name such as Am7 or Cmaj7 and it draws every playable shape on the neck as chord diagrams with finger numbers, barres, open and muted strings. Each shape can be strummed with a play button. A full fretboard shows where each shape sits, with dots that slide up the neck. It also shows the pentatonic and full scale to play over the chord on the fretboard, with playback, a moving dot and a speed slider. A chord chart or chord dictionary for standard tuning.">
-  <meta name="description" content="Type a chord like Am7 or Amaj7 and see the shapes guitarists actually play, up the neck, plus the scales to play over it on the fretboard.">
+  <meta name="claude:search" content="A guitar chord finder. Type a chord name such as Am7 or Cmaj7 and it draws every playable shape on the neck as chord diagrams with finger numbers, barres, open and muted strings. Each shape can be strummed with a play button. A full fretboard shows where each shape sits, with dots that slide up the neck. It also shows the pentatonic and full scale to play over the chord on the fretboard, with playback, a moving dot and a speed slider. Pick notes on a clickable fretboard and it names the chord they make. A chord chart or chord dictionary for standard tuning.">
+  <meta name="description" content="Type a chord like Am7 or Amaj7 and see the shapes guitarists actually play, up the neck, plus the scales to play over it. Or tap notes on the neck and find out which chord they make.">
   <meta name="theme-color" content="#1b1410">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9822b'/%3E%3Cg stroke='%231b1410' stroke-width='2'%3E%3Cpath d='M9 6v20M14 6v20M19 6v20M24 6v20'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='3.5' fill='%231b1410'/%3E%3Ccircle cx='19' cy='20' r='3.5' fill='%231b1410'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="top">
@@ -33,7 +33,8 @@
         <button type="button" data-labels="notes" aria-pressed="true">Notes</button>
         <button type="button" data-labels="intervals" aria-pressed="false">Intervals</button>
       </div>
-      <a class="jump" id="jump" href="#scales">Scales ↓</a>
+      <a class="jump" data-to="scales" href="#scales">Scales ↓</a>
+      <a class="jump" data-to="namer" href="#namer">Name my notes ↓</a>
     </div>
 
     <section id="neck" class="neck" hidden aria-label="Whole fretboard">
@@ -67,6 +68,19 @@
       <div id="tabs" class="tabs"></div>
     </section>
     <p id="error" class="error" hidden></p>
+
+    <section id="namer" class="namer" aria-labelledby="namer-title">
+      <h2 id="namer-title">What chord is this?</h2>
+      <p class="hint">Tap the neck to pick notes, one on each string you play. Tap left of the nut for an open string, and tap a note again to take it off.</p>
+      <div class="neck">
+        <div class="neck-scroll" id="pickScroll"></div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="neck-btns pick-btns">
+          <button type="button" id="pickPlay" class="tour">▶ Play</button>
+          <button type="button" id="pickClear">Clear</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
@@ -74,8 +88,9 @@
     <p>On the big fretboards each line across is a string, with the thin high e on top. The small dots on the wood are the usual markers at frets 3, 5, 7, 9, 12 and 15.</p>
   </footer>
 
-  <script src="chords.js?v=3"></script>
+  <script src="chords.js?v=4"></script>
   <script src="scales.js?v=3"></script>
-  <script src="app.js?v=4"></script>
+  <script src="identify.js?v=1"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
