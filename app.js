@@ -7,7 +7,10 @@
   const scalesEl = $('#scales'), tabsEl = $('#tabs'), positionsEl = $('#positions'), tempo = $('#tempo');
 
   const EXAMPLES = ['Am7', 'Amaj7', 'C', 'G7', 'Dm', 'E', 'F#m7b5', 'Bb', 'Cadd9', 'Dsus4', 'E7#9', 'C/E'];
-  const state = { data: null, showAll: false, labels: 'notes' };
+  const state = { data: null, showAll: false, labels: 'notes', list: [], idx: 0, tour: null };
+  const neck = $('#neck'), neckScroll = $('#neckScroll');
+  const nowPos = $('#nowPos'), nowCount = $('#nowCount'), tourBtn = $('#tour');
+  const prevBtn = $('#prev'), nextBtn = $('#next');
   const NS = 'http://www.w3.org/2000/svg';
 
   EXAMPLES.forEach(name => {
@@ -56,6 +59,7 @@
     if (!data) {
       state.data = null;
       scalesEl.hidden = true;
+      neck.hidden = true; stopTour();
       summary.hidden = true; controls.hidden = true; results.innerHTML = '';
       errorEl.hidden = false;
       errorEl.textContent = `I don't know the chord "${name}". Try something like Am7, Cmaj7, F#m, Bb7 or Dsus4.`;
@@ -91,6 +95,9 @@
     summary.append(name, quality, tones, count);
 
     results.innerHTML = '';
+    stopTour();
+    state.list = state.showAll ? all.slice().sort((a, b) => (a.open ? 0 : a.minFret) - (b.open ? 0 : b.minFret)) : voicings;
+    neck.hidden = false;
     if (!state.showAll) {
       const grid = el('div', 'grid');
       voicings.forEach(v => grid.appendChild(card(chord, v)));
@@ -120,6 +127,7 @@
     more.type = 'button';
     more.addEventListener('click', () => { state.showAll = !state.showAll; render(); if (summary.scrollIntoView) summary.scrollIntoView({ block: 'start' }); });
     results.appendChild(more);
+    select(0, false);
   }
 
   function position(v) { return fretName(v.open ? 0 : v.minFret); }
@@ -134,17 +142,21 @@
     const c = el('div', 'card');
     c.appendChild(diagram(v));
     const meta = el('div', 'meta');
-    const tab = v.frets.map(f => (f < 0 ? 'x' : String(f))).join(v.frets.some(f => f > 9) ? '-' : '');
     const lab = el('span', 'where');
-    lab.append(el('b', '', position(v)), el('span', '', tab));
+    lab.append(el('b', '', position(v)));
     meta.appendChild(lab);
     const play = el('button', 'play', '▶');
     play.type = 'button';
-    play.setAttribute('aria-label', 'Play ' + chord.symbol + ' ' + tab);
-    play.addEventListener('click', () => strum(v));
+    play.setAttribute('aria-label', 'Play ' + chord.symbol + ', ' + position(v));
+    play.addEventListener('click', e => { e.stopPropagation(); strum(v); });
     meta.appendChild(play);
     c.appendChild(meta);
-    c.setAttribute('aria-label', `${chord.symbol}, strings low to high: ${tab}`);
+    c.setAttribute('aria-label', `${chord.symbol}, ${position(v)}`);
+    c.tabIndex = 0;
+    c.voicing = v;
+    const pick = () => { stopTour(); select(state.list.indexOf(v), true); };
+    c.addEventListener('click', pick);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
     return c;
   }
 
@@ -203,8 +215,7 @@
 
   // ---- Scales to play over the chord, as tab ----
 
-  const TAB = { left: 26, right: 12, top: 14, line: 15, width: 360, perRow: 17 };
-
+  
   function renderScales() {
     stopRun();
     const { chord } = state.data;
@@ -238,7 +249,7 @@
       tones.appendChild(span);
     });
 
-    const tab = tabDrawing(seq, scale.name);
+    const tab = tabDrawing(seq, scale.name, scale);
     const setPlaying = on => {
       play.textContent = on ? '■ Stop' : '▶ Play';
       play.setAttribute('aria-label', (on ? 'Stop ' : 'Play ') + scale.name);
@@ -256,39 +267,143 @@
     return card;
   }
 
-  // Six lines, high e on top, a fret number for each note, wrapped into even rows.
-  function tabDrawing(seq, name) {
-    const rows = Math.ceil(seq.length / TAB.perRow), cols = Math.ceil(seq.length / rows);
-    const rowH = TAB.line * 5 + 30;
-    const step = (TAB.width - TAB.left - TAB.right) / cols;
-    const at = i => ({ x: TAB.left + (i % cols + 0.5) * step, row: Math.floor(i / cols) });
-    const y = (row, string) => TAB.top + row * rowH + (5 - string) * TAB.line;
+  // ---- Fretboards ----
+  // 16 columns: column 0 is the space left of the nut (open and muted strings),
+  // columns 1 to 15 are the frets. High e on top, low E at the bottom.
+  const COLS = 16;
+  const colPct = f => (f + 0.5) / COLS * 100;
+  const rowPct = s => ((5 - s) + 0.5) / 6 * 100;
 
-    const svg = svgEl('svg', { class: 'tab', viewBox: `0 0 ${TAB.width} ${rows * rowH}`, role: 'img' });
-    svg.setAttribute('aria-label', name + ' in tab, string and fret: ' + seq.map(n => C.STRING_NAMES[n.string] + n.fret).join(' '));
-    const cursor = svgEl('rect', { class: 'cursor', width: 18, height: TAB.line * 5 + 20, rx: 6, x: -9, y: -10, visibility: 'hidden' });
-
-    for (let r = 0; r < rows; r++) {
-      const end = TAB.width - TAB.right;
-      for (let s = 0; s < 6; s++) {
-        svg.appendChild(svgEl('line', { class: 'str', x1: TAB.left, x2: end, y1: y(r, s), y2: y(r, s) }));
-        const t = svgEl('text', { class: 'name', x: 10, y: y(r, s) });
-        t.textContent = C.STRING_NAMES[s];
-        svg.appendChild(t);
-      }
-      [TAB.left, end].forEach(x => svg.appendChild(svgEl('line', { class: 'bar', x1: x, x2: x, y1: y(r, 5), y2: y(r, 0) })));
+  function makeNeck(small) {
+    const board = el('div', 'board' + (small ? ' small' : ''));
+    const fb = el('div', 'fb');
+    fb.appendChild(el('div', 'wood'));
+    const put = (node, f, s) => { node.style.left = colPct(f) + '%'; if (s !== undefined) node.style.top = rowPct(s) + '%'; return node; };
+    for (const f of [3, 5, 7, 9, 15]) { const d = put(el('div', 'inlay'), f); d.style.top = '50%'; fb.appendChild(d); }
+    for (const t of ['25%', '75%']) { const d = put(el('div', 'inlay'), 12); d.style.top = t; fb.appendChild(d); }
+    for (let k = 1; k <= 15; k++) {
+      const w = el('div', 'fw' + (k === 1 ? ' nut' : ''));
+      w.style.left = (k / COLS * 100) + '%';
+      fb.appendChild(w);
     }
-    svg.appendChild(cursor);
-    const marks = seq.map((n, i) => {
-      const p = at(i), g = svgEl('g', { class: 'note' + (n.label === 'R' ? ' root' : '') });
-      const w = n.fret > 9 ? 16 : 11;
-      g.appendChild(svgEl('rect', { x: p.x - w / 2, y: y(p.row, n.string) - 7, width: w, height: 14, rx: 3 }));
-      const t = svgEl('text', { x: p.x, y: y(p.row, n.string) + 0.5 });
-      t.textContent = n.fret;
-      g.appendChild(t);
-      svg.appendChild(g);
-      return g;
+    C.STRING_NAMES.forEach((n, s) => {
+      const line = el('div', 'st'); line.style.top = rowPct(s) + '%'; line.style.height = (1 + (5 - s) * 0.35) + 'px';
+      fb.appendChild(line);
+      const name = el('div', 'sn', n); name.style.top = rowPct(s) + '%'; fb.appendChild(name);
     });
+    for (const f of [3, 5, 7, 9, 12, 15]) fb.appendChild(put(el('div', 'fm', String(f)), f));
+    board.appendChild(fb);
+    return { board, fb, put };
+  }
+
+  // Scroll a neck so frets lo..hi are in view on a narrow screen.
+  function showFrets(scroller, board, lo, hi) {
+    if (!(scroller.scrollWidth > scroller.clientWidth) || !scroller.scrollTo) return;
+    const mid = (lo + hi) / 2;
+    const px = 34 + (mid + 0.5) / COLS * (board.clientWidth - 38);
+    scroller.scrollTo({ left: Math.max(0, px - scroller.clientWidth / 2), behavior: 'smooth' });
+  }
+
+  // The chord neck: one dot per string, which slides when the shape changes.
+  const chordNeck = makeNeck(false);
+  const fdots = [], bars = [];
+  const hand = el('div', 'hand');
+  chordNeck.fb.appendChild(hand);
+  for (let i = 0; i < 2; i++) { const b = el('div', 'bar'); b.style.opacity = 0; chordNeck.fb.appendChild(b); bars.push(b); }
+  for (let s = 0; s < 6; s++) {
+    const d = chordNeck.put(el('div', 'fd muted'), 0, s);
+    d.appendChild(el('span', 'nn', '×'));
+    chordNeck.fb.appendChild(d); fdots.push(d);
+  }
+  neckScroll.appendChild(chordNeck.board);
+
+  function drawNeck(v) {
+    v.frets.forEach((f, s) => {
+      const d = fdots[s], note = v.notes[s], label = d.firstChild;
+      const inBar = f > 0 && v.barres.some(b => b.fret === f && s >= b.from && s <= b.to);
+      const barEnd = inBar && v.barres.some(b => b.fret === f && s === b.from);
+      const hide = inBar && !barEnd && note.label !== 'R';
+      d.className = 'fd' + (f < 0 ? ' muted' : f === 0 ? ' open' : '') + (note && note.label === 'R' ? ' root' : '');
+      d.style.left = colPct(Math.max(f, 0)) + '%';
+      label.textContent = f < 0 ? '×' : f === 0 || hide ? '' : String(v.fingers[s]);
+      d.style.opacity = hide ? 0 : 1;
+      d.title = f < 0 ? C.STRING_NAMES[s] + ' string: not played' : C.STRING_NAMES[s] + ' string: ' + note.note + (f === 0 ? ' (open)' : '');
+    });
+    bars.forEach((b, i) => {
+      const bar = v.barres[i];
+      if (!bar) { b.style.opacity = 0; return; }
+      const top = rowPct(bar.to), bot = rowPct(bar.from);
+      b.style.left = colPct(bar.fret) + '%';
+      b.style.top = `calc(${top}% - 13px)`;
+      b.style.height = `calc(${bot - top}% + 26px)`;
+      b.style.opacity = 1;
+    });
+    const fretted = v.frets.filter(f => f > 0);
+    if (fretted.length) {
+      const lo = Math.min(...fretted), hi = Math.max(lo + 3, Math.max(...fretted));
+      hand.style.left = (lo / COLS * 100) + '%';
+      hand.style.width = ((hi - lo + 1) / COLS * 100) + '%';
+      hand.style.opacity = '';
+      showFrets(neckScroll, chordNeck.board, lo, hi);
+    } else {
+      hand.style.opacity = 0;
+      showFrets(neckScroll, chordNeck.board, 0, 3);
+    }
+  }
+
+  function select(i, sound) {
+    if (!state.list.length || i < 0) return;
+    state.idx = Math.min(i, state.list.length - 1);
+    const v = state.list[state.idx];
+    drawNeck(v);
+    nowPos.textContent = position(v);
+    nowCount.textContent = `shape ${state.idx + 1} of ${state.list.length}`;
+    prevBtn.disabled = state.idx === 0;
+    nextBtn.disabled = state.idx === state.list.length - 1;
+    results.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.voicing === v));
+    if (sound) strum(v);
+  }
+
+  function stopTour() {
+    if (state.tour) { clearInterval(state.tour); state.tour = null; }
+    tourBtn.textContent = '▶ Move up the neck';
+  }
+  tourBtn.addEventListener('click', () => {
+    if (state.tour) { stopTour(); return; }
+    select(0, true);
+    tourBtn.textContent = '■ Stop';
+    state.tour = setInterval(() => {
+      if (state.idx >= state.list.length - 1) { stopTour(); return; }
+      select(state.idx + 1, true);
+    }, 1800);
+  });
+  prevBtn.addEventListener('click', () => { stopTour(); select(state.idx - 1, true); });
+  nextBtn.addEventListener('click', () => { stopTour(); select(state.idx + 1, true); });
+
+  // A scale on the whole neck: a dot for every note of the run, and a moving
+  // dot that slides from note to note while it plays.
+  function tabDrawing(seq, name, scale) {
+    const added = new Set(scale.tones.filter(t => !t.inChord).map(t => t.label));
+    const n = makeNeck(true);
+    const scroller = el('div', 'neck-scroll');
+    scroller.appendChild(n.board);
+    scroller.setAttribute('role', 'img');
+    scroller.setAttribute('aria-label', name + ' on the fretboard: ' + seq.map(x => x.note).join(' '));
+    const spots = new Map();
+    seq.forEach(x => {
+      const key = x.string + ':' + x.fret;
+      if (spots.has(key)) return;
+      const d = n.put(el('div', 'sd' + (x.label === 'R' ? ' root' : added.has(x.label) ? ' added' : '')), x.fret, x.string);
+      d.textContent = x.note;
+      n.fb.appendChild(d);
+      spots.set(key, d);
+    });
+    const marks = seq.map(x => spots.get(x.string + ':' + x.fret));
+    const mover = el('div', 'mover');
+    n.fb.appendChild(mover);
+    const frets = seq.map(x => x.fret);
+    const lo = Math.min(...frets), hi = Math.max(...frets);
+    requestAnimationFrame(() => showFrets(scroller, n.board, lo, hi));
 
     let lit = null;
     const light = g => {
@@ -298,15 +413,17 @@
       lit = g;
     };
     return {
-      svg,
-      // Put the cursor on note i, part of the way (0 to 1) to the next one.
+      svg: scroller,
+      // Put the moving dot on note i, part of the way (0 to 1) to the next one.
       moveCursor(i, part) {
-        const p = at(i);
-        cursor.setAttribute('visibility', 'visible');
-        cursor.setAttribute('transform', `translate(${(p.x + part * step).toFixed(2)} ${y(p.row, 5)})`);
+        const a = seq[i], b = seq[Math.min(i + 1, seq.length - 1)];
+        const ease = part < 0.6 ? 0 : (part - 0.6) / 0.4; // rest on the note, then slide
+        mover.style.display = 'block';
+        mover.style.left = (colPct(a.fret) + (colPct(b.fret) - colPct(a.fret)) * ease) + '%';
+        mover.style.top = (rowPct(a.string) + (rowPct(b.string) - rowPct(a.string)) * ease) + '%';
         light(marks[i]);
       },
-      hideCursor() { cursor.setAttribute('visibility', 'hidden'); light(null); },
+      hideCursor() { mover.style.display = 'none'; light(null); },
     };
   }
 
