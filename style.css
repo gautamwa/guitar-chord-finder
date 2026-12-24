@@ -286,7 +286,7 @@ svg.tab .cursor { fill: var(--accent); opacity: .28; }
 .board .cell.on .pd { opacity: 1; }
 .board .cell.root .pd { background: var(--root); color: var(--accent-ink); }
 .board .cell:focus-visible .pd { opacity: 1; box-shadow: 0 0 0 3px var(--accent); }
-.verdict { min-height: 118px; padding: 12px 2px 4px; }
+.verdict { min-height: 126px; padding: 12px 2px; }
 .verdict p { margin: 0; }
 .verdict .say { font-weight: 600; font-size: 17px; }
 .verdict .found { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }

@@ -142,7 +142,7 @@
       for (let pc = 0; pc < 12; pc++) {
         if (pcs.has(pc)) continue;
         const chord = namesFor(new Set([...pcs, pc]), bassPc)[0];
-        if (chord && !(chord.quality in EXTRA)) offer({ add: (chord.tones.find(t => t.pc === pc) || {}).note }, chord);
+        if (chord && chord.score <= 3) offer({ add: (chord.tones.find(t => t.pc === pc) || {}).note }, chord);
       }
     }
     return best;
